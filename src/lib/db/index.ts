@@ -12,6 +12,11 @@ export function db(): Promise<Database> {
     g.__mqDb = (async () => {
       const e = env();
       if (e.DATABASE_URL) return new Database(await createPostgresDriver(e.DATABASE_URL));
+      if (process.env.VERCEL) {
+        throw new Error(
+          "DATABASE_URL is required on Vercel (the local PGlite database is for development and tests only)",
+        );
+      }
       const driver = await createPgliteDriver(e.PGLITE_DIR ?? ".data/pglite");
       await runMigrations(driver, { localShim: true });
       return new Database(driver);

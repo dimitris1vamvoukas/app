@@ -107,5 +107,8 @@ const supabaseStorage: StorageProvider = {
 };
 
 export function storage(): StorageProvider {
-  return isSupabaseConfigured() ? supabaseStorage : localStorage;
+  if (isSupabaseConfigured()) return supabaseStorage;
+  if (process.env.VERCEL)
+    throw new Error("Supabase Storage keys are required on Vercel (local disk is not persistent)");
+  return localStorage;
 }

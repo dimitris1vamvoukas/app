@@ -56,7 +56,7 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
       _Done when:_ e2e covers accept and reject.
 - [x] **Phase 8 — billing**: Stripe weekly AUD + GST plans, 14-day trial, limits, portal, verified webhooks.
       _Done when:_ tests for limits and webhooks (test mode).
-- [ ] **Phase 9 — launch ready**: Sentry, rate limiting, landing + pricing, terms & privacy, photo retention purge,
+- [x] **Phase 9 — launch ready**: Sentry, rate limiting, landing + pricing, terms & privacy, photo retention purge,
       SETUP.md, Vercel prep.
       _Done when:_ `npm run check` passes fully and an end-to-end test covers everything.
 
@@ -233,3 +233,37 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
   wrong secret / stale, checkout activation, duplicate delivery, price → plan + period end, payment failed,
   cancellation, ignored events/unknown customers. e2e: trial shown → choose Basic → test checkout → plan active
   with 20/week; webhook endpoint accepts signed and rejects unsigned/forged events.
+
+### Phase 9 — done
+
+- **Did:** Sentry (server `instrumentation.ts` + client, only with a DSN; personal-data collection off, customer
+  tokens redacted from URLs; `reportError` falls back to the console). Rate limiting: per-IP limits in
+  `src/proxy.ts` for API, customer links, login and sign-up, on top of the per-handler limits (login, sign-up,
+  token guessing, uploads, autocomplete). Proxy also refreshes Supabase sessions. Landing page with how-it-works
+  and pricing; Terms (quotes are estimates approved by the company, charges by actual hours, weekly billing +
+  GST, ACL) and Privacy (APPs, overseas recipients/APP 8, retention, access/correction, OAIC). Daily retention
+  job (`/api/cron/purge` via Vercel Cron with `CRON_SECRET`, plus an Inngest cron at 03:00 Sydney): deletes photo
+  files and voice recordings per plan (30 days / 1 year / 3 years) and expires unanswered links. Vercel prep:
+  `vercel.json` (region syd1, cron), hard errors if Vercel runs without Supabase (PGlite / local disk are
+  dev-only). SETUP.md with every account and key. Security review → migration 0005 resets Supabase's default
+  table grants to least privilege (members can no longer change plan/trial/Stripe columns or usage through
+  Supabase's REST API; customers only see company name/logo; server-only tables locked).
+- **Tested:** unit: retention per plan (Basic vs Pro, a year later, idempotent), link expiry, rate limiter,
+  least-privilege grants. e2e: landing + pricing + legal pages, security headers, cron secret, and a full journey
+  through the UI (landing → sign-up → rates → SMS link → customer flow on a phone → AI analysis → notification →
+  review → approve/PDF → send → customer accepts → notification → subscribe).
+- **Environment notes:** Source-map upload to Sentry not configured (needs `SENTRY_AUTH_TOKEN`). In-memory rate
+  limits are per instance; use Redis for strict global limits.
+
+## Status: MVP complete
+
+All phases pass `npm run check`; GitHub Actions runs it on every push and `npm run verify:remote` confirms a
+fresh clone of GitHub `main` passes too.
+
+### Before going live (needs the owner)
+
+- Create the accounts and keys in SETUP.md (Supabase, Inngest, Anthropic/Gemini, Deepgram, Google Maps, Twilio,
+  Resend, Stripe, Sentry) and run `npm run db:migrate` against Supabase.
+- Run `npm run eval:detection` with real customer photos and moving-day inventories to choose the vision
+  provider and tune the volume table.
+- Have the Terms and Privacy pages reviewed by an Australian lawyer; replace the example contact emails.

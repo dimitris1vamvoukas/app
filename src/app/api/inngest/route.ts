@@ -1,6 +1,9 @@
 import { serve } from "inngest/next";
 import { inngest } from "@/lib/jobs/inngest";
 import { handlers } from "@/lib/jobs/handlers";
+import { db } from "@/lib/db";
+import { storage } from "@/lib/storage";
+import { purgeExpiredMedia } from "@/lib/retention/purge";
 
 export const maxDuration = 300;
 
@@ -26,4 +29,14 @@ const quoteSubmitted = inngest.createFunction(
   },
 );
 
-export const { GET, POST, PUT } = serve({ client: inngest, functions: [roomDetect, quoteSubmitted] });
+const dailyPurge = inngest.createFunction(
+  { id: "daily-retention-purge", retries: 2, triggers: [{ cron: "TZ=Australia/Sydney 0 3 * * *" }] },
+  async ({ step }) => {
+    return step.run("purge", async () => purgeExpiredMedia({ db: await db(), storage: storage() }));
+  },
+);
+
+export const { GET, POST, PUT } = serve({
+  client: inngest,
+  functions: [roomDetect, quoteSubmitted, dailyPurge],
+});

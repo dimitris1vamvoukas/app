@@ -25,6 +25,37 @@ export const strings = {
     optional: "optional",
     search: "Search",
   },
+  marketing: {
+    headline: "Accurate moving quotes from customer photos",
+    subhead:
+      "Text your customer a link. They photograph each room. AI lists the furniture, you get the volume, time and a suggested price — then review, adjust and send a branded quote in minutes.",
+    cta: "Start 14-day free trial",
+    login: "Sign in",
+    stepsTitle: "How it works",
+    steps: [
+      {
+        title: "Send a link",
+        body: "Enter the customer's name and mobile. They get a private SMS link — no app, no account.",
+      },
+      {
+        title: "Customer adds photos",
+        body: "Room by room from their phone, plus access details, special items and an optional voice note.",
+      },
+      {
+        title: "AI builds the inventory",
+        body: "Every item is identified and counted once across photos, then checked a second time.",
+      },
+      {
+        title: "You approve and send",
+        body: "Volume range, crew, truck, hours and a suggested price. Edit anything, then send the PDF.",
+      },
+    ],
+    pricingTitle: "Simple weekly pricing",
+    pricingNote: "Prices in AUD, plus GST. Cancel any time. 14-day free trial, no credit card required.",
+    footerTerms: "Terms",
+    footerPrivacy: "Privacy",
+    footerCopyright: "© {year} MoveQuote. Made for Australian removalists.",
+  },
   nav: {
     quotes: "Quotes",
     newRequest: "New request",

@@ -26,7 +26,6 @@ const schema = z.object({
   OPENAI_API_KEY: z.string().optional(),
   DEEPGRAM_API_KEY: z.string().optional(),
   GOOGLE_MAPS_API_KEY: z.string().optional(),
-  NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY: z.string().optional(),
   TWILIO_ACCOUNT_SID: z.string().optional(),
   TWILIO_AUTH_TOKEN: z.string().optional(),
   TWILIO_FROM_NUMBER: z.string().optional(),

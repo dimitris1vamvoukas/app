@@ -127,4 +127,52 @@ describe("tenant isolation (RLS)", () => {
       ]),
     );
   });
+
+  it("members cannot change their own plan or Stripe fields (billing is server-only)", async () => {
+    await expect(
+      db.asUser(ids.userA, (tx) =>
+        tx.query("update public.companies set plan = 'enterprise' where id = $1", [ids.companyA]),
+      ),
+    ).rejects.toThrow(/permission denied/);
+    await expect(
+      db.asUser(ids.userA, (tx) =>
+        tx.query("update public.companies set trial_ends_at = now() + interval '10 years' where id = $1", [
+          ids.companyA,
+        ]),
+      ),
+    ).rejects.toThrow(/permission denied/);
+    const renamed = await db.asUser(ids.userA, (tx) =>
+      tx.query("update public.companies set name = 'Renamed Co' where id = $1 returning id", [ids.companyA]),
+    );
+    expect(renamed).toHaveLength(1);
+  });
+
+  it("members cannot change their usage counters", async () => {
+    await expect(
+      db.asUser(ids.userA, (tx) =>
+        tx.query("delete from public.usage where company_id = $1", [ids.companyA]),
+      ),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it("customers only see the company's name and logo, not its billing fields", async () => {
+    const rows = await db.asCustomer(ids.quoteA, (tx) =>
+      tx.query("select id, name, logo_path from public.companies"),
+    );
+    expect(rows).toHaveLength(1);
+    await expect(
+      db.asCustomer(ids.quoteA, (tx) => tx.query("select stripe_customer_id from public.companies")),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it("server-only tables are not reachable by API roles", async () => {
+    for (const table of ["stripe_events", "schema_migrations"]) {
+      await expect(db.asUser(ids.userA, (tx) => tx.query(`select * from public.${table}`))).rejects.toThrow(
+        /permission denied/,
+      );
+      await expect(
+        db.asCustomer(ids.quoteA, (tx) => tx.query(`select * from public.${table}`)),
+      ).rejects.toThrow(/permission denied/);
+    }
+  });
 });
