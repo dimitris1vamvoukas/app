@@ -1,0 +1,8 @@
+.next
+node_modules
+.data
+playwright-report
+test-results
+package-lock.json
+db/migrations/*.sql
+next-env.d.ts

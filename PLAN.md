@@ -1,0 +1,78 @@
+# MoveQuote — MVP plan
+
+SaaS for Australian removalist companies: customer uploads photos per room → AI detects items →
+volume (m³ range), time and suggested price → company reviews, edits, approves and sends a branded quote.
+
+**Priority:** object detection + quoting accuracy. Everything else is secondary.
+
+## Working rules
+
+- One phase at a time; a phase is done only when its "Done when" passes.
+- End of every phase: `npm run check` (typecheck, lint, Vitest, Playwright when UI exists, build), `npm audit`,
+  self-review of the diff, commit.
+- Every external service sits behind an interface with a real and a mock implementation. Missing env key → mock.
+- Secrets only in env vars (listed in `.env.example` / `SETUP.md`), never in git.
+
+## Architecture decisions
+
+- **DB access:** one SQL data layer. Production: `postgres` driver to Supabase Postgres (`DATABASE_URL`).
+  Local/tests without `DATABASE_URL`: **PGlite** (Docker is not available in this environment, so Supabase local
+  can't run). Same versioned SQL migrations run on both. A small `auth` schema shim gives PGlite `auth.uid()`
+  so the real RLS policies are exercised in tests.
+- **Tenant isolation:** every request runs in a transaction with `set local role authenticated` and
+  `request.jwt.claims` set to the user → RLS enforces `company_id`. Server code also checks membership explicitly.
+- **Auth:** Supabase Auth when keys exist; otherwise local auth (scrypt hashes + signed session cookie).
+- **Storage:** Supabase Storage (private bucket, signed URLs) or local disk with HMAC-signed expiring URLs.
+- **Jobs:** Inngest when `INNGEST_EVENT_KEY` is set; otherwise the same pipeline runs in-process.
+
+## Phases
+
+- [x] **Phase 0 — base**: project, ESLint, Prettier, Vitest, Playwright, `npm run check`; schema (companies,
+      members, quotes, rooms, photos, items, audio_notes, settings, volume_table, usage), RLS, seed.
+      _Done when:_ `npm run check` passes and a test proves a company can't read another's data.
+- [ ] **Phase 1 — companies**: sign-up/login, settings (name, logo, hourly rate 2 men + truck, fixed fee, extra man
+      per hour, SMS text), default volume table (~50 items, m³) editable per company.
+      _Done when:_ e2e registers a company, changes rates and sees them saved.
+- [ ] **Phase 2 — customer link**: create request (name, phone), unguessable token, expires in 14 days, SMS.
+      _Done when:_ tests prove expired/invalid links don't work.
+- [ ] **Phase 3 — customer flow (mobile first, no account)**.
+      _Done when:_ mobile-viewport e2e completes the whole flow with test photos.
+- [ ] **Phase 4 — AI analysis (most important)**: blur/duplicate filter, per-room multi-photo detection with Zod JSON,
+      verification pass, audio-transcript adjustments, volume range from volume table (AI never computes m³),
+      retries/invalid JSON/provider errors, `scripts/eval-detection.ts`.
+      _Done when:_ unit tests for volume, dedup and invalid JSON; eval script runs in mock mode.
+- [ ] **Phase 5 — time & price**: Routes API, load/unload hours, truck/men, price formula, pure functions.
+      _Done when:_ known-case tests (2h + 0.5h + 1.5h @ $150 + $150 = $750).
+- [ ] **Phase 6 — company dashboard**: list/filters/search, detail, edits, approve + PDF preview, SMS/email send,
+      evidence page + ZIP, new-quote notification.
+      _Done when:_ e2e from customer submit to company approve + send.
+- [ ] **Phase 7 — customer accepts**: PDF view, accept/reject, company notified.
+      _Done when:_ e2e covers accept and reject.
+- [ ] **Phase 8 — billing**: Stripe weekly AUD + GST plans, 14-day trial, limits, portal, verified webhooks.
+      _Done when:_ tests for limits and webhooks (test mode).
+- [ ] **Phase 9 — launch ready**: Sentry, rate limiting, landing + pricing, terms & privacy, photo retention purge,
+      SETUP.md, Vercel prep.
+      _Done when:_ `npm run check` passes fully and an end-to-end test covers everything.
+
+## Later (out of scope for now)
+
+- Calendar per truck
+- Daily links for drivers
+- AI assistant
+- Annual billing
+- Admin panel
+
+## Phase log
+
+### Phase 0 — done
+- **Did:** Next.js 16 (App Router) + TS strict (`noUncheckedIndexedAccess`), Tailwind 4, ESLint 9 flat config
+  (next core-web-vitals + TS), Prettier, Vitest, Playwright, `npm run check` (typecheck → lint → prettier →
+  vitest → build → e2e). SQL migration `0001_init.sql` with all 10 tables, RLS on every table, membership
+  helper, customer (token) policies limited to one open quote, column-level grants for customers, triggers that
+  force child rows to inherit `company_id` from their quote. Seed with two tenants. Pinned versions, `npm audit` clean.
+- **Tested:** 8 RLS unit tests (read/update/delete/insert across tenants, company_id injection, customer scope,
+  protected columns, expired link); e2e smoke (health + home).
+- **Environment notes:** Docker daemon unavailable → PGlite + `db/local/shim.sql` (roles anon/authenticated/
+  service_role, `auth.uid()`, `auth.users`) instead of Supabase local. TypeScript pinned to 6.0.3 because
+  typescript-eslint doesn't support TS 7 yet. `@playwright/test` pinned to 1.63.0 to match the preinstalled Chromium.
+- **Pending:** none for this phase.
