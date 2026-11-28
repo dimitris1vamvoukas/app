@@ -278,12 +278,14 @@ function RoomsStep({
 }) {
   const [custom, setCustom] = useState("");
   const [busy, startTransition] = useTransition();
-  const add = (name: string) =>
+  const add = (name: string, fromCustomField = false) =>
     startTransition(async () => {
       const n = name.trim();
       if (!n) return;
+      // Only clear the text box when its own value was added: a quick-room tap finishing later must not wipe
+      // a name the customer is typing in the meantime.
+      if (fromCustomField) setCustom((current) => (current.trim() === n ? "" : current));
       await actions.addRoomAction(token, n);
-      setCustom("");
       await refresh();
     });
   const remove = (id: string) =>
@@ -309,7 +311,7 @@ function RoomsStep({
         className="flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          add(custom);
+          add(custom, true);
         }}
       >
         <Label htmlFor="customRoom" className="sr-only">

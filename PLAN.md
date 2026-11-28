@@ -9,7 +9,11 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
 
 - One phase at a time; a phase is done only when its "Done when" passes.
 - End of every phase: `npm run check` (typecheck, lint, Vitest, Playwright when UI exists, build), `npm audit`,
-  self-review of the diff, commit.
+  self-review of the diff, commit, push to GitHub (`dimitris1vamvoukas/app`, branch `main`).
+- **After every push: `npm run verify:remote`.** It checks that the working tree is clean, that local HEAD and
+  GitHub's `main` are the same commit, and that a fresh clone from GitHub runs `npm ci` + `npm audit` +
+  `npm run check` successfully. GitHub Actions (`.github/workflows/ci.yml`) runs the same check on every push.
+  A phase is only reported as done when both pass.
 - Every external service sits behind an interface with a real and a mock implementation. Missing env key → mock.
 - Secrets only in env vars (listed in `.env.example` / `SETUP.md`), never in git.
 
