@@ -11,8 +11,8 @@ export interface AnalysisDeps extends RoomDetectionDeps {
   transcription: TranscriptionProvider;
   /** Called once the quote is ready for review (Phase 6: notify the company). */
   onReady?: (quoteId: string) => Promise<void>;
-  /** Called to compute the time/price estimate (Phase 5). */
-  estimate?: (tx: Queryable, quoteId: string, analysis: QuoteAnalysis) => Promise<unknown>;
+  /** Computes the time/price estimate (route lookup happens here, outside any DB transaction). */
+  estimate?: (quoteId: string, analysis: QuoteAnalysis) => Promise<unknown | null>;
 }
 
 export interface AnalysisWarning {
@@ -252,12 +252,24 @@ export async function analyseQuote(deps: AnalysisDeps, quoteId: string): Promise
     analysedAt: new Date().toISOString(),
   };
 
+  let estimate: unknown = null;
+  if (deps.estimate) {
+    try {
+      estimate = await deps.estimate(quoteId, analysis);
+    } catch (err) {
+      analysis.warnings.push({
+        code: "estimate_failed",
+        detail: err instanceof Error ? err.message.slice(0, 200) : "unknown",
+      });
+    }
+  }
+
   await db.asSystem(async (tx) => {
     await tx.query(
-      "update public.quotes set analysis = $2::jsonb, analysed_at = now(), updated_at = now() where id = $1",
-      [quoteId, JSON.stringify(analysis)],
+      `update public.quotes set analysis = $2::jsonb, estimate = coalesce($3::jsonb, estimate), analysed_at = now(),
+         updated_at = now() where id = $1`,
+      [quoteId, JSON.stringify(analysis), estimate ? JSON.stringify(estimate) : null],
     );
-    if (deps.estimate) await deps.estimate(tx, quoteId, analysis);
     await tx.query(
       "update public.quotes set status = 'pending_review' where id = $1 and status = 'analysing'",
       [quoteId],

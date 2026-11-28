@@ -45,7 +45,7 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
       verification pass, audio-transcript adjustments, volume range from volume table (AI never computes m³),
       retries/invalid JSON/provider errors, `scripts/eval-detection.ts`.
       _Done when:_ unit tests for volume, dedup and invalid JSON; eval script runs in mock mode.
-- [ ] **Phase 5 — time & price**: Routes API, load/unload hours, truck/men, price formula, pure functions.
+- [x] **Phase 5 — time & price**: Routes API, load/unload hours, truck/men, price formula, pure functions.
       _Done when:_ known-case tests (2h + 0.5h + 1.5h @ $150 + $150 = $750).
 - [ ] **Phase 6 — company dashboard**: list/filters/search, detail, edits, approve + PDF preview, SMS/email send,
       evidence page + ZIP, new-quote notification.
@@ -160,3 +160,20 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
   transcript extraction; integration on PGlite (photo filtering, voice note marks sofa staying, volume incl. boxes
   and piano, status pending_review, re-run idempotent, outage path); eval scoring + example case in mock mode.
 - **Pending:** real-photo eval cases need real customer photos + moving-day inventories (see eval/README.md).
+
+### Phase 5 — done
+
+- **Did:** `RoutesProvider` (Google Routes API `computeRoutes`, TRAFFIC_AWARE, departure 08:00 Sydney time on the
+  move date (AEST/AEDT aware), field mask duration+distance; mock = haversine × 1.35 at urban/highway speeds; falls
+  back to mock with a warning on errors). Pure functions in `src/lib/pricing/estimate.ts`: crew (2/3/4 by volume,
+  piano/safe ≥3, grand piano/pool table 4), truck (smallest of 3t–10t fitting max m³ / 0.9 packing efficiency,
+  multiple loads beyond 10t), access factor per address (stairs 10%/flight, lift +10% +2%/floor, parking, carry
+  distance), load hours = m³ / (men × 2.5 m³/man-hour) × origin factor, unload 1.25× faster × destination factor,
+  travel (×3 for two loads), extra handling minutes shared by the crew, total rounded up to 15 min, hours range
+  from min/max volume, price = hours × (rate + extra men × extra rate) + fixed fee, in integer cents.
+  Estimate computed after the analysis (outside DB transactions) and stored in `quotes.estimate`.
+- **Tested:** known case 2 h + 30 min + 1.5 h @ $150 + $150 = $750; extra men; quarter-hour rounding; a full
+  10 m³ estimate; access factors (stairs, lift, parking, carry cap, origin vs destination); crew/truck boundaries;
+  two loads; mock route Parramatta→Bondi; AEST/AEDT departure; integration: stored estimate matches the formula.
+- **Pending:** constants (2.5 m³/man-hour, factors, truck sizes) are sensible defaults; expose them per company
+  later if customers ask.

@@ -3,7 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testDb } from "./helpers/db";
 import type { Database } from "@/lib/db/database";
 import type { SeedIds } from "../../scripts/seed-data";
-import { analyseQuote } from "@/lib/analysis/analyse-quote";
+import { analyseQuote, type QuoteAnalysis } from "@/lib/analysis/analyse-quote";
+import { buildEstimate, type StoredEstimate } from "@/lib/analysis/estimate";
+import { mockRoute } from "@/lib/services/routes";
 import { mockProvider } from "@/lib/ai/providers/mock";
 import { photoMetrics } from "@/lib/images/process";
 import * as flow from "@/lib/server/customer-flow";
@@ -71,8 +73,10 @@ describe("quote analysis pipeline", () => {
       kind: "mock" as const,
       transcribe: async () => "Just so you know, the sofa in the living room stays with the house.",
     };
+    const estimate = (id: string, a: QuoteAnalysis) =>
+      buildEstimate({ db, routes: { kind: "mock", drive: async (o, d) => mockRoute(o, d) } }, id, a);
     const analysis = await analyseQuote(
-      { db, storage: store, provider: mockProvider(), transcription },
+      { db, storage: store, provider: mockProvider(), transcription, estimate },
       quoteId,
     );
 
@@ -123,6 +127,15 @@ describe("quote analysis pipeline", () => {
     );
     expect(q?.status).toBe("pending_review");
     expect(q?.analysis).toMatchObject({ volume: { expectedM3: analysis.volume.expectedM3 } });
+
+    // Estimate: route, crew (piano → 3 men), hours and price from the company's rates
+    const [e] = await db.asSystem((tx) =>
+      tx.query<{ estimate: StoredEstimate }>("select estimate from public.quotes where id = $1", [quoteId]),
+    );
+    expect(e?.estimate.route.source).toBe("mock");
+    expect(e?.estimate.men).toBe(3);
+    expect(e?.estimate.hours.total).toBeGreaterThan(0);
+    expect(e?.estimate.priceCents).toBe(Math.round(e!.estimate.hours.total * (15000 + 5500) + 15000));
 
     // Re-running never applies the voice note twice
     const again = await analyseQuote(
