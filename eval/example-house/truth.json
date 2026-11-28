@@ -1,0 +1,39 @@
+{
+  "name": "Example house (synthetic photos — replace with real ones)",
+  "rooms": [
+    {
+      "name": "Living room",
+      "dir": "living-room",
+      "items": [
+        { "key": "sofa_3_seater", "quantity": 1 },
+        { "key": "armchair", "quantity": 1 },
+        { "key": "coffee_table", "quantity": 1 },
+        { "key": "tv_unit", "quantity": 1 },
+        { "key": "tv_large", "quantity": 1 },
+        { "key": "rug", "quantity": 1 },
+        { "key": "bookcase", "quantity": 1 },
+        { "key": "pot_plant", "quantity": 1 }
+      ]
+    },
+    {
+      "name": "Master bedroom",
+      "dir": "master-bedroom",
+      "items": [
+        { "key": "bed_queen", "quantity": 1 },
+        { "key": "bedside_table", "quantity": 2 },
+        { "key": "chest_of_drawers", "quantity": 1 },
+        { "key": "wardrobe_double", "quantity": 1 },
+        { "key": "mirror_artwork", "quantity": 1 }
+      ]
+    },
+    {
+      "name": "Kitchen",
+      "dir": "kitchen",
+      "items": [
+        { "key": "fridge_standard", "quantity": 1 },
+        { "key": "microwave", "quantity": 1 },
+        { "key": "bar_stool", "quantity": 2 }
+      ]
+    }
+  ]
+}

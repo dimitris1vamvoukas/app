@@ -41,7 +41,7 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
       _Done when:_ tests prove expired/invalid links don't work.
 - [x] **Phase 3 — customer flow (mobile first, no account)**.
       _Done when:_ mobile-viewport e2e completes the whole flow with test photos.
-- [ ] **Phase 4 — AI analysis (most important)**: blur/duplicate filter, per-room multi-photo detection with Zod JSON,
+- [x] **Phase 4 — AI analysis (most important)**: blur/duplicate filter, per-room multi-photo detection with Zod JSON,
       verification pass, audio-transcript adjustments, volume range from volume table (AI never computes m³),
       retries/invalid JSON/provider errors, `scripts/eval-detection.ts`.
       _Done when:_ unit tests for volume, dedup and invalid JSON; eval script runs in mock mode.
@@ -133,3 +133,30 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
 - **Notes:** Playwright only has Chromium here, so the phone test uses the Pixel 7 profile (no WebKit/iPhone).
   Vercel limits request bodies to 4.5 MB; browser compression keeps photos well below that.
 - **Pending:** voice-note transcription and its effect on the list happen in Phase 4.
+
+### Phase 4 — done
+
+- **Did:** Pipeline per room (`runRoomDetection`): quality filter (Laplacian blur + pHash; blurry/duplicate photos
+  dropped and recorded as warnings; sharpest of a duplicate set kept) → all usable photos of the room in ONE call
+  (≤12, labelled "Photo N") → Zod-validated JSON (key/label/qty/confidence/photo indexes/size class) → code-level
+  dedupe (same key co-visible in a photo = distinct, across disjoint photos = same object, take max) →
+  verification pass (model re-checks the list against the photos for duplicates, missing items, errors and
+  built-ins) → dedupe again. Invalid JSON / schema mismatches are retried with a repair hint (2×); transient
+  provider errors (429/5xx/timeouts) retried with backoff; non-retryable errors fail fast; a failed verification
+  keeps the first pass with a warning; a failed room is flagged and the quote still reaches review.
+  Quote analysis (`analyseQuote`, run by Inngest/inline after submit): detection up to date → voice note
+  transcribed (Deepgram nova-3 en-AU / Whisper / mock) → LLM extracts explicit instructions ("the sofa stays",
+  "also a bike in the garage") → applied once (idempotent) → volume range from the company's volume table
+  (`computeVolume`: variance range, low-confidence widens the upper bound, staying items excluded, boxes =
+  max(detected, customer estimate), declared specials added if not seen, handling minutes) → warnings
+  (blurry/duplicate/failed/low confidence/customer edits/unknown keys) → `pending_review`.
+  Prompts are shared by all providers; customer text is sanitised and framed as data (prompt-injection guard).
+  `scripts/eval-detection.ts` + `eval/example-house` (synthetic photos, truth.json): matched / missing /
+  invented, precision/recall/F1, m³ error and whether truth is inside the range, cost and time per quote.
+- **Tested:** unit: volume (range, staying, low confidence, boxes max-not-sum, specials, unknown keys,
+  invariants), dedupe (same object in 2 photos, co-visible pairs, disjoint counts, labels, normalisation), JSON
+  (fenced/chatty, schema mismatch, repair-then-success, give-up, bad values), provider errors (retry 5xx, no
+  retry 401, persistent outage), verification failure fallback, size-class fallback, voice-note planning, mock
+  transcript extraction; integration on PGlite (photo filtering, voice note marks sofa staying, volume incl. boxes
+  and piano, status pending_review, re-run idempotent, outage path); eval scoring + example case in mock mode.
+- **Pending:** real-photo eval cases need real customer photos + moving-day inventories (see eval/README.md).

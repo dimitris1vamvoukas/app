@@ -45,6 +45,14 @@ async function main() {
   for (let i = 1; i <= 6; i++) await writeFile(path.join(dir, `room-${i}.jpg`), await scene(i));
   const base = await scene(1);
   await writeFile(path.join(dir, "blurry.jpg"), await sharp(base).blur(12).jpeg().toBuffer());
+  // A blurry shot of a scene that isn't in any other photo (tests blur detection on its own).
+  await writeFile(
+    path.join(dir, "blurry-unique.jpg"),
+    await sharp(await scene(7))
+      .blur(12)
+      .jpeg()
+      .toBuffer(),
+  );
   await writeFile(
     path.join(dir, "duplicate-of-1.jpg"),
     await sharp(base).resize(1100).modulate({ brightness: 1.05 }).jpeg({ quality: 70 }).toBuffer(),
