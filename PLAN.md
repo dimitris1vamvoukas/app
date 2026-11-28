@@ -35,7 +35,7 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
       _Done when:_ e2e registers a company, changes rates and sees them saved.
 - [x] **Phase 2 — customer link**: create request (name, phone), unguessable token, expires in 14 days, SMS.
       _Done when:_ tests prove expired/invalid links don't work.
-- [ ] **Phase 3 — customer flow (mobile first, no account)**.
+- [x] **Phase 3 — customer flow (mobile first, no account)**.
       _Done when:_ mobile-viewport e2e completes the whole flow with test photos.
 - [ ] **Phase 4 — AI analysis (most important)**: blur/duplicate filter, per-room multi-photo detection with Zod JSON,
       verification pass, audio-transcript adjustments, volume range from volume table (AI never computes m³),
@@ -105,3 +105,27 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
   token, status-expired link, cross-tenant creation blocked, SMS body, AU phone parsing. e2e: request → SMS in
   outbox → link opens branded page; tampered/garbage links show "invalid"; landline rejected.
 - **Pending:** usage limits plug into `checkQuoteAllowance` in Phase 8.
+
+### Phase 3 — done
+
+- **Did:** Mobile-first `/q/[token]` flow: branded welcome ("exact price, no surprises") → addresses with
+  server-proxied autocomplete (Google Places API (New) or mock AU addresses) + date → rooms (quick buttons +
+  free name) → photos per room (camera or gallery; compressed in the browser to ≤1600px JPEG; sequential upload
+  with exponential backoff, waits for `online`, idempotent on a client UUID; example photo + tips) → access at
+  both ends → special items → box estimate → editable summary of detected items (qty ±, "staying", add item,
+  optimistic UI, polls while analysing) → optional ≤2 min voice note (MediaRecorder) → privacy consent →
+  confirmation with no price. Step + data saved on every step; reopening the link resumes. Server: every action
+  re-validates the token and runs as the `anon` RLS context; migration 0002 narrows customer column grants
+  (no AI fields, items only as `source='customer'`). Uploads: decoded/re-encoded with sharp (EXIF/GPS stripped),
+  ≤10 MB, JPEG/PNG/WebP only, 15/room, 150/quote; audio sniffed by magic bytes, ≤6 MB.
+  Detection starts in the background when the customer leaves the photo step (needed for the editable summary):
+  vision provider interface (Claude via `@anthropic-ai/sdk` with structured output + server-side refusal fallback,
+  Gemini via `@google/genai`, deterministic mock) + job runner (Inngest when keyed, in-process otherwise).
+- **Tested:** e2e (Pixel 7 viewport): whole flow with fixture photos incl. a blurry one, resume after reload,
+  validation (no photos, no consent), AI items appear and can be edited, confirmation persists; non-image upload
+  rejected. Unit: progress save/load, room limit, customer item source enforced by RLS, cross-quote writes blocked,
+  submission requirements + single submission + read-only after submit. Image quality: Laplacian blur, pHash
+  duplicates, metadata stripping.
+- **Notes:** Playwright only has Chromium here, so the phone test uses the Pixel 7 profile (no WebKit/iPhone).
+  Vercel limits request bodies to 4.5 MB; browser compression keeps photos well below that.
+- **Pending:** voice-note transcription and its effect on the list happen in Phase 4.
