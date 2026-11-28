@@ -44,3 +44,52 @@ export async function createRequest(
   if (!sms) throw new Error("SMS with link not found in outbox");
   return { link: new URL(link).pathname, sms };
 }
+
+const fixtures = "tests/fixtures/photos";
+
+/** Customer completes the flow on their phone with two rooms of fixture photos (one blurry). */
+export async function completeCustomerFlow(page: Page, link: string) {
+  await page.goto(link);
+  await page.getByRole("button", { name: "Get started" }).click();
+  await page.getByLabel("Moving from").fill("church parramatta");
+  await page
+    .getByRole("option")
+    .filter({ hasText: /Church St, Parramatta/ })
+    .first()
+    .click();
+  await page.getByLabel("Moving to").fill("bondi");
+  await page
+    .getByRole("option")
+    .filter({ hasText: /Beach Rd, Bondi Beach/ })
+    .first()
+    .click();
+  await page.getByLabel("Moving date").fill("2027-03-10");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Living room" }).click();
+  await expect(page.getByTestId("room-list")).toContainText("Living room");
+  await page.getByRole("button", { name: "Master bedroom" }).click();
+  await expect(page.getByTestId("room-list")).toContainText("Master bedroom");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page
+    .getByTestId("gallery-Living room")
+    .setInputFiles([`${fixtures}/room-1.jpg`, `${fixtures}/room-2.jpg`]);
+  await expect(page.getByTestId("room-photos-Living room")).toContainText("2 photo(s)");
+  await page
+    .getByTestId("gallery-Master bedroom")
+    .setInputFiles([`${fixtures}/room-3.jpg`, `${fixtures}/blurry-unique.jpg`]);
+  await expect(page.getByTestId("room-photos-Master bedroom")).toContainText("2 photo(s)");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Access at each address" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Continue" }).click(); // no special items
+  await page.getByLabel("Estimated number of boxes").fill("20");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByTestId("review-room-Living room").getByTestId("item-Sofa (3 seater)")).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Skip" }).click();
+  await page.getByLabel("I agree to the privacy notice").check();
+  await page.getByRole("button", { name: /^Send to / }).click();
+  await expect(page.getByRole("heading", { name: /^Thanks/ })).toBeVisible();
+}

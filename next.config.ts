@@ -8,7 +8,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["@electric-sql/pglite", "sharp", "postgres"],
+  serverExternalPackages: ["@electric-sql/pglite", "sharp", "postgres", "@react-pdf/renderer"],
   poweredByHeader: false,
   experimental: { serverActions: { bodySizeLimit: "3mb" } },
   async headers() {

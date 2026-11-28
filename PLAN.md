@@ -10,6 +10,8 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
 - One phase at a time; a phase is done only when its "Done when" passes.
 - End of every phase: `npm run check` (typecheck, lint, Vitest, Playwright when UI exists, build), `npm audit`,
   self-review of the diff, commit, push to GitHub (`dimitris1vamvoukas/app`, branch `main`).
+- **End of phase: `npm run ship -- "message"`** = audit + full check → commit → push → `verify:remote`; it stops at
+  the first failure so nothing broken is committed or pushed.
 - **After every push: `npm run verify:remote`.** It checks that the working tree is clean, that local HEAD and
   GitHub's `main` are the same commit, and that a fresh clone from GitHub runs `npm ci` + `npm audit` +
   `npm run check` successfully. GitHub Actions (`.github/workflows/ci.yml`) runs the same check on every push.
@@ -47,7 +49,7 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
       _Done when:_ unit tests for volume, dedup and invalid JSON; eval script runs in mock mode.
 - [x] **Phase 5 — time & price**: Routes API, load/unload hours, truck/men, price formula, pure functions.
       _Done when:_ known-case tests (2h + 0.5h + 1.5h @ $150 + $150 = $750).
-- [ ] **Phase 6 — company dashboard**: list/filters/search, detail, edits, approve + PDF preview, SMS/email send,
+- [x] **Phase 6 — company dashboard**: list/filters/search, detail, edits, approve + PDF preview, SMS/email send,
       evidence page + ZIP, new-quote notification.
       _Done when:_ e2e from customer submit to company approve + send.
 - [ ] **Phase 7 — customer accepts**: PDF view, accept/reject, company notified.
@@ -177,3 +179,25 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
   two loads; mock route Parramatta→Bondi; AEST/AEDT departure; integration: stored estimate matches the formula.
 - **Pending:** constants (2.5 m³/man-hour, factors, truck sizes) are sensible defaults; expose them per company
   later if customers ask.
+
+### Phase 6 — done
+
+- **Did:** Quote list (status tabs incl. pending review / approved / sent / accepted / rejected, search over name,
+  phone, email, reference and addresses with LIKE wildcards escaped). Quote detail: route (km + time with
+  traffic), access both ends, specials, boxes, photos per room (unused blurry/duplicate ones dimmed and labelled),
+  inventory per room with source, confidence badge, customer edits, original AI count, verification changes;
+  company can change quantities, mark staying, add/remove items and recalculate volume + suggestion without
+  re-calling the AI; warnings in plain English; voice-note player, transcript, applied/unmatched adjustments;
+  system suggestion (volume range, crew, truck, load/travel/unload/extra hours, price + range); editable final
+  hours/men/truck/price/notes with "use hours × rate". PDF (react-pdf, company logo if the plan allows, inventory,
+  crew/truck/time, hourly rate incl. extra men, fixed fee, total inc. GST, note that time is an estimate and the
+  charge follows actual hours in 15-min increments). Approve stores the PDF privately; Send rotates the customer
+  token (photo link stops working, new 30-day link), sends SMS + email with the PDF. Evidence page (photos with
+  Sydney upload time) + ZIP (photos by room, manifest.csv with CSV-injection guard, transcript). New-quote
+  notification to the company by email/SMS when analysis finishes.
+- **Tested:** unit: list scoping + search + wildcard escaping, PDF render, cross-company approve/save blocked,
+  send-before-approve blocked, approve → PDF stored, send → SMS + email with attachment, old token invalid and new
+  token valid 30 days, company notification. e2e: customer submits on phone → company notified → list/filter/
+  search → detail (route, warnings, confidence) → edit + recalculate → final price + PDF preview → approve →
+  send (SMS + email with PDF) → evidence page + ZIP → sent filter; second company gets not-found / 404 for page,
+  PDF and ZIP.
