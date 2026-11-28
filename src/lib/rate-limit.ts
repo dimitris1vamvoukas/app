@@ -31,3 +31,10 @@ function prune(now: number) {
 export function resetRateLimits() {
   buckets.clear();
 }
+
+/** True if `key` has already used up `limit` in its current window (does not count a hit). */
+export function isRateLimited(key: string, limit: number): boolean {
+  limit = limit * Math.max(1, Number(process.env.RATE_LIMIT_SCALE ?? 1) || 1);
+  const b = buckets.get(key);
+  return !!b && b.resetAt > Date.now() && b.count >= limit;
+}

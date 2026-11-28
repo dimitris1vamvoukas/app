@@ -89,6 +89,36 @@ export const strings = {
     saved: "Volume table saved.",
     reset: "Restore defaults",
   },
+  requests: {
+    title: "New quote request",
+    description:
+      "We'll text your customer a private link to add photos of each room. The link expires in 14 days.",
+    customerName: "Customer name",
+    customerPhone: "Customer mobile",
+    customerPhoneHint: "Australian mobile, e.g. 0412 345 678",
+    customerEmail: "Customer email",
+    send: "Create & send SMS",
+    invalidName: "Please enter the customer's name.",
+    invalidPhone: "Please enter a valid Australian mobile number.",
+    invalidEmail: "Please enter a valid email or leave it empty.",
+    created: "Request {reference} created and SMS sent to {phone}.",
+    createdNoSms:
+      "Request {reference} created, but the SMS could not be sent. Copy the link below and send it yourself.",
+    linkLabel: "Customer link",
+    copy: "Copy link",
+    copied: "Copied",
+    expiresOn: "Expires {date}",
+    another: "Create another",
+    limitReached: "You've reached your plan's weekly quote limit. Upgrade your plan to create more.",
+  },
+  link: {
+    invalidTitle: "This link isn't valid",
+    invalidBody: "Please check the link in your SMS, or contact your removalist for a new one.",
+    expiredTitle: "This link has expired",
+    expiredBody:
+      "For your security, photo links expire after 14 days. Please contact {company} for a new link.",
+    tooMany: "Too many attempts. Please wait a minute and try again.",
+  },
 } as const;
 
 export type Strings = typeof strings;

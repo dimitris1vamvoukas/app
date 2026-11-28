@@ -33,7 +33,7 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
 - [x] **Phase 1 — companies**: sign-up/login, settings (name, logo, hourly rate 2 men + truck, fixed fee, extra man
       per hour, SMS text), default volume table (~50 items, m³) editable per company.
       _Done when:_ e2e registers a company, changes rates and sees them saved.
-- [ ] **Phase 2 — customer link**: create request (name, phone), unguessable token, expires in 14 days, SMS.
+- [x] **Phase 2 — customer link**: create request (name, phone), unguessable token, expires in 14 days, SMS.
       _Done when:_ tests prove expired/invalid links don't work.
 - [ ] **Phase 3 — customer flow (mobile first, no account)**.
       _Done when:_ mobile-viewport e2e completes the whole flow with test photos.
@@ -92,3 +92,16 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
 - **Tested:** unit (money parsing, schemas, password hashing); e2e: sign-up → change rates → saved after
   reload and re-login; invalid rate rejected; volume table edit persists; `/app` requires login.
 - **Pending:** "logo only on Pro" enforced in Phase 8. Supabase session-refresh proxy added in Phase 9.
+
+### Phase 2 — done
+
+- **Did:** "New request" form (name, AU mobile normalised to E.164, optional email; Zod). Token = 32 random
+  bytes base64url (256-bit); only its SHA-256 is stored; expires in 14 days; per-company references `Q-1001…`
+  with retry on races. `SmsProvider` (Twilio REST / mock outbox) and `EmailProvider` (Resend REST / mock outbox).
+  SMS template filled with first name/company/link and the link is always appended if the template lost it.
+  `/q/[token]` resolves the token (format check → hash lookup → expiry/status), shows company branding, and
+  rate-limits invalid guesses per IP. Dev-only `/api/dev/outbox` (dev or e2e server only, never on Vercel).
+- **Tested:** unit: token entropy/format, valid → expired at exactly 14 days, only hash stored, 6 kinds of invalid
+  token, status-expired link, cross-tenant creation blocked, SMS body, AU phone parsing. e2e: request → SMS in
+  outbox → link opens branded page; tampered/garbage links show "invalid"; landline rejected.
+- **Pending:** usage limits plug into `checkQuoteAllowance` in Phase 8.
