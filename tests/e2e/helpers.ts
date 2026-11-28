@@ -93,3 +93,26 @@ export async function completeCustomerFlow(page: Page, link: string) {
   await page.getByRole("button", { name: /^Send to / }).click();
   await expect(page.getByRole("heading", { name: /^Thanks/ })).toBeVisible();
 }
+
+/** Company side: open the newest quote, approve it as suggested and send it. Returns the customer's quote link. */
+export async function approveAndSendLatest(
+  page: Page,
+  request: APIRequestContext,
+  customerPhoneE164: string,
+) {
+  await page.goto("/app");
+  await page
+    .getByRole("link", { name: /^Q-\d+$/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/app\/quotes\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId("quote-status")).toHaveText("Pending review", { timeout: 30_000 });
+  await page.getByRole("button", { name: "Approve quote" }).click();
+  await expect(page.getByTestId("quote-status")).toHaveText("Approved");
+  await page.getByRole("button", { name: "Send to customer" }).click();
+  await expect(page.getByTestId("quote-status")).toHaveText("Sent");
+  const sms = (await outbox(request)).filter((m) => m.channel === "sms" && m.to === customerPhoneE164).pop();
+  const url = sms?.body.match(/https?:\/\/\S+\/q\/[A-Za-z0-9_-]{43}/)?.[0];
+  if (!url) throw new Error("quote link not found in SMS");
+  return { quoteUrl: page.url(), customerLink: new URL(url).pathname };
+}

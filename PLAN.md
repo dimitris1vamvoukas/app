@@ -52,7 +52,7 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
 - [x] **Phase 6 — company dashboard**: list/filters/search, detail, edits, approve + PDF preview, SMS/email send,
       evidence page + ZIP, new-quote notification.
       _Done when:_ e2e from customer submit to company approve + send.
-- [ ] **Phase 7 — customer accepts**: PDF view, accept/reject, company notified.
+- [x] **Phase 7 — customer accepts**: PDF view, accept/reject, company notified.
       _Done when:_ e2e covers accept and reject.
 - [ ] **Phase 8 — billing**: Stripe weekly AUD + GST plans, 14-day trial, limits, portal, verified webhooks.
       _Done when:_ tests for limits and webhooks (test mode).
@@ -201,3 +201,16 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
   search → detail (route, warnings, confidence) → edit + recalculate → final price + PDF preview → approve →
   send (SMS + email with PDF) → evidence page + ZIP → sent filter; second company gets not-found / 404 for page,
   PDF and ZIP.
+
+### Phase 7 — done
+
+- **Did:** When a quote is sent, the customer's new link opens a quote page (company branding, total inc. GST,
+  movers/truck/estimated time, the actual-hours note with the hourly rate incl. extra men and the fixed fee,
+  company notes, embedded PDF + view/download). Accept, or Decline with an optional comment. Only `sent` quotes can
+  change; repeat clicks return the existing answer (no flipping). The company gets an email/SMS and sees the
+  status, time and comment on the quote. PDF served only to a valid link holder. Global framing restricted to
+  same-origin (needed for the embedded PDF).
+- **Tested:** unit: visibility only when sent, rate incl. extra men, accept → notify + timestamp + no flip,
+  decline with comment, can't respond before sending. e2e: accept (old photo link invalid after send, PDF
+  served, accept persists after reload, company notified, status + accepted filter) and decline (comment shown to
+  the company).

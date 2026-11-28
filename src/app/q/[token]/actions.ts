@@ -6,6 +6,10 @@ import { enqueue } from "@/lib/jobs";
 import { customerContext } from "@/lib/server/customer";
 import * as flow from "@/lib/server/customer-flow";
 import { storage } from "@/lib/storage";
+import { env } from "@/lib/env";
+import { sms } from "@/lib/services/sms";
+import { email } from "@/lib/services/email";
+import { respondToQuote } from "@/lib/server/customer-quote";
 import {
   accessPairSchema,
   boxesSchema,
@@ -137,4 +141,23 @@ export async function submitAction(
   if (!check.ok) return { ok: false, error: "missing", missing: check.missing };
   await enqueue({ name: "quote/submitted", data: { quoteId: o.quoteId } });
   return { ok: true };
+}
+
+/** Customer accepts or declines a sent quote. */
+export async function respondAction(
+  token: string,
+  accept: unknown,
+  note: unknown,
+): Promise<{ ok: true; status: "accepted" | "rejected" } | { ok: false; error: string }> {
+  const v = z.object({ accept: z.boolean(), note: z.string().trim().max(1000) }).safeParse({ accept, note });
+  if (!v.success) return bad;
+  const c = await customerContext(token);
+  if (c.status !== "ok") return closed;
+  const r = await respondToQuote(
+    { db: await db(), sms: sms(), email: email(), appUrl: env().APP_URL },
+    c.quoteId,
+    v.data.accept,
+    v.data.note,
+  );
+  return r.ok ? { ok: true, status: r.status } : { ok: false, error: r.error };
 }
