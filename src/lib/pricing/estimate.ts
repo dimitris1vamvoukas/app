@@ -78,7 +78,9 @@ export interface Rates {
 /** price = hours × (hourly + extra men × extra rate) + fixed fee. Cents, integers. */
 export function priceCents(totalHours: number, men: number, rates: Rates): number {
   const extraMen = Math.max(0, men - 2);
-  return Math.round(totalHours * (rates.hourlyRateCents + extraMen * rates.extraManHourlyCents) + rates.fixedFeeCents);
+  return Math.round(
+    totalHours * (rates.hourlyRateCents + extraMen * rates.extraManHourlyCents) + rates.fixedFeeCents,
+  );
 }
 
 export interface EstimateInput {
@@ -95,7 +97,14 @@ export interface Estimate {
   truck: string;
   truckCapacityM3: number;
   loads: number;
-  hours: { load: number; travel: number; unload: number; extra: number; total: number; range: [number, number] };
+  hours: {
+    load: number;
+    travel: number;
+    unload: number;
+    extra: number;
+    total: number;
+    range: [number, number];
+  };
   factors: { origin: number; destination: number };
   priceCents: number;
   priceRangeCents: [number, number];

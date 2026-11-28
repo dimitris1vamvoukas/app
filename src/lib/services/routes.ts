@@ -32,7 +32,8 @@ function googleRoutes(apiKey: string): RoutesProvider {
         units: "METRIC",
       };
       // The API rejects departure times in the past; only send future ones.
-      if (departure && departure.getTime() > Date.now() + 60_000) body.departureTime = departure.toISOString();
+      if (departure && departure.getTime() > Date.now() + 60_000)
+        body.departureTime = departure.toISOString();
       const res = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
         method: "POST",
         headers: {
@@ -72,10 +73,15 @@ export function haversineKm(a: { lat: number; lng: number }, b: { lat: number; l
 export function mockRoute(origin: Place, destination: Place): RouteResult {
   const km =
     origin.lat != null && origin.lng != null && destination.lat != null && destination.lng != null
-      ? haversineKm({ lat: origin.lat, lng: origin.lng }, { lat: destination.lat, lng: destination.lng }) * 1.35
+      ? haversineKm({ lat: origin.lat, lng: origin.lng }, { lat: destination.lat, lng: destination.lng }) *
+        1.35
       : 12;
   const speed = km > 40 ? 55 : 32;
-  return { distanceKm: Math.round(km * 10) / 10, durationMinutes: Math.max(5, Math.round((km / speed) * 60)), source: "mock" };
+  return {
+    distanceKm: Math.round(km * 10) / 10,
+    durationMinutes: Math.max(5, Math.round((km / speed) * 60)),
+    source: "mock",
+  };
 }
 
 const mockRoutes: RoutesProvider = {
