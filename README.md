@@ -23,4 +23,5 @@ npm run check
 
 - Setup of every account and key: [SETUP.md](SETUP.md)
 - Build plan, decisions and progress log: [PLAN.md](PLAN.md)
+- Review guide (requirements → code → tests, decisions, known gaps): [docs/REVIEW.md](docs/REVIEW.md)
 - Detection evaluation: [eval/README.md](eval/README.md)

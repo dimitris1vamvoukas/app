@@ -257,6 +257,9 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
 
 ## Status: MVP complete
 
+For a reviewer: [docs/REVIEW.md](docs/REVIEW.md) maps every requirement to code and tests and lists what is not
+verified yet.
+
 All phases pass `npm run check`; GitHub Actions runs it on every push and `npm run verify:remote` confirms a
 fresh clone of GitHub `main` passes too.
 
