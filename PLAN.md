@@ -30,7 +30,7 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
 - [x] **Phase 0 — base**: project, ESLint, Prettier, Vitest, Playwright, `npm run check`; schema (companies,
       members, quotes, rooms, photos, items, audio_notes, settings, volume_table, usage), RLS, seed.
       _Done when:_ `npm run check` passes and a test proves a company can't read another's data.
-- [ ] **Phase 1 — companies**: sign-up/login, settings (name, logo, hourly rate 2 men + truck, fixed fee, extra man
+- [x] **Phase 1 — companies**: sign-up/login, settings (name, logo, hourly rate 2 men + truck, fixed fee, extra man
       per hour, SMS text), default volume table (~50 items, m³) editable per company.
       _Done when:_ e2e registers a company, changes rates and sees them saved.
 - [ ] **Phase 2 — customer link**: create request (name, phone), unguessable token, expires in 14 days, SMS.
@@ -65,6 +65,7 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
 ## Phase log
 
 ### Phase 0 — done
+
 - **Did:** Next.js 16 (App Router) + TS strict (`noUncheckedIndexedAccess`), Tailwind 4, ESLint 9 flat config
   (next core-web-vitals + TS), Prettier, Vitest, Playwright, `npm run check` (typecheck → lint → prettier →
   vitest → build → e2e). SQL migration `0001_init.sql` with all 10 tables, RLS on every table, membership
@@ -76,3 +77,18 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
   service_role, `auth.uid()`, `auth.users`) instead of Supabase local. TypeScript pinned to 6.0.3 because
   typescript-eslint doesn't support TS 7 yet. `@playwright/test` pinned to 1.63.0 to match the preinstalled Chromium.
 - **Pending:** none for this phase.
+
+### Phase 1 — done
+
+- **Did:** `AuthProvider` interface (Supabase Auth when keys + DATABASE_URL exist; otherwise local scrypt +
+  signed httpOnly JWT cookie). Sign-up creates company + owner + settings + copy of the 63-item default volume
+  table (system context). Sign-in with rate limiting by IP and email, constant-time-ish failure path.
+  Settings page (name, logo, contact, hourly rate for 2 men + truck, fixed fee, extra mover/hour, SMS template,
+  notification email/phone), all validated with Zod (dollars → integer cents). Logo validated by decoding with
+  sharp (PNG/JPG/WebP ≤ 2 MB), re-encoded to 512px PNG, stored privately, shown via signed URL.
+  `StorageProvider` (Supabase Storage private bucket / local disk with HMAC-signed expiring URLs).
+  Editable volume table (add/edit/delete/restore defaults). shadcn-style UI primitives written by hand
+  (Button/Input/Card/Badge/Alert) on cva + tailwind-merge.
+- **Tested:** unit (money parsing, schemas, password hashing); e2e: sign-up → change rates → saved after
+  reload and re-login; invalid rate rejected; volume table edit persists; `/app` requires login.
+- **Pending:** "logo only on Pro" enforced in Phase 8. Supabase session-refresh proxy added in Phase 9.

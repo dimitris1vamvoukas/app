@@ -23,6 +23,7 @@ export default defineConfig({
       APP_URL: `http://localhost:${PORT}`,
       ALLOW_DEV_SECRET: "1",
       E2E: "1",
+      RATE_LIMIT_SCALE: "50",
     },
   },
 });
