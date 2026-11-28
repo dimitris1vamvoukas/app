@@ -24,6 +24,7 @@ export default defineConfig({
       ALLOW_DEV_SECRET: "1",
       E2E: "1",
       RATE_LIMIT_SCALE: "50",
+      STRIPE_WEBHOOK_SECRET: "whsec_e2e_test_secret",
     },
   },
 });

@@ -10,7 +10,8 @@ import { formatAuMobile, normaliseAuMobile } from "@/lib/phone";
 import { buildRequestSms, createQuoteRequest, customerLink } from "@/lib/server/requests";
 import { loadSettings } from "@/lib/server/settings";
 import { sms } from "@/lib/services/sms";
-import { checkQuoteAllowance, recordQuoteUsage } from "@/lib/billing/usage";
+import { recordQuoteUsage } from "@/lib/billing/usage";
+import { reportOverage } from "@/lib/billing/overage";
 
 export interface RequestState {
   fieldErrors?: Record<string, string>;
@@ -44,12 +45,15 @@ export async function createRequestAction(_prev: RequestState, form: FormData): 
     return { fieldErrors };
   }
   const database = await db();
-  const allowance = await checkQuoteAllowance(database, member.companyId);
-  if (!allowance.allowed) return { error: t.requests.limitReached };
+  // Reserve this week's slot atomically before creating the request (enforces plan limits under concurrency).
+  const allowance = await recordQuoteUsage(database, member.companyId);
+  if (!allowance.allowed) {
+    return { error: allowance.reason === "no_plan" ? t.billing.noPlan : t.requests.limitReached };
+  }
 
   const input = { ...parsed.data, customerPhone: parsed.data.customerPhone as string };
   const req = await createQuoteRequest(database, member, input);
-  await recordQuoteUsage(database, member.companyId);
+  if (allowance.overage) await reportOverage(database, member.companyId);
   const settings = await database.asUser(member.userId, (tx) => loadSettings(tx, member.companyId));
   const link = customerLink(env().APP_URL, req.token);
   let smsSent = true;

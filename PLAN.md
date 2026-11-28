@@ -54,7 +54,7 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
       _Done when:_ e2e from customer submit to company approve + send.
 - [x] **Phase 7 — customer accepts**: PDF view, accept/reject, company notified.
       _Done when:_ e2e covers accept and reject.
-- [ ] **Phase 8 — billing**: Stripe weekly AUD + GST plans, 14-day trial, limits, portal, verified webhooks.
+- [x] **Phase 8 — billing**: Stripe weekly AUD + GST plans, 14-day trial, limits, portal, verified webhooks.
       _Done when:_ tests for limits and webhooks (test mode).
 - [ ] **Phase 9 — launch ready**: Sentry, rate limiting, landing + pricing, terms & privacy, photo retention purge,
       SETUP.md, Vercel prep.
@@ -214,3 +214,22 @@ volume (m³ range), time and suggested price → company reviews, edits, approve
   decline with comment, can't respond before sending. e2e: accept (old photo link invalid after send, PDF
   served, accept persists after reload, company notified, status + accepted filter) and decline (comment shown to
   the company).
+
+### Phase 8 — done
+
+- **Did:** Plans (weekly, AUD, ex-GST + 10% GST tax rate): Basic $79 (20/week, photos 30 days, no own logo),
+  Pro $149 (60/week, own logo, 1 year), Enterprise from $299 (150/week + $2 per extra via a Stripe Billing Meter,
+  3 years). 14-day free trial with Pro features; expired trial or cancelled/unpaid subscription → no plan
+  (requests blocked), `past_due` keeps a grace period. Weekly limits reset Monday 00:00 Sydney; the slot is
+  reserved atomically (row lock) before a request is created, so parallel requests can't exceed the limit.
+  Billing page (plan, trial days, usage, plan cards, Stripe Checkout, Customer Portal). `BillingProvider`
+  (Stripe SDK / mock test checkout, blocked in production unless explicitly allowed). Webhook endpoint verifies
+  `Stripe-Signature` (5-min tolerance), is idempotent via `stripe_events`, handles checkout completed,
+  subscription created/updated/deleted (price → plan, period end), invoice paid/failed. Own logo shown to
+  customers and on PDFs only on plans that include it.
+- **Tested:** unit: allowance at every plan boundary, plan features, trial expiry/past_due/cancelled, Sydney week
+  boundaries across DST, Basic 21st request refused with 25 concurrent requests, weekly reset, Enterprise
+  overage counted, no-plan isolation; webhooks signed with Stripe's test helper: valid / tampered / unsigned /
+  wrong secret / stale, checkout activation, duplicate delivery, price → plan + period end, payment failed,
+  cancellation, ignored events/unknown customers. e2e: trial shown → choose Basic → test checkout → plan active
+  with 20/week; webhook endpoint accepts signed and rejects unsigned/forged events.

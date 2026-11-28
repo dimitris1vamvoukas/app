@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { isRateLimited, rateLimit } from "@/lib/rate-limit";
 import { storage } from "@/lib/storage";
+import { planFeatures } from "@/lib/billing/plans";
 import { clientIp } from "./request";
 import { resolveCustomerToken, type TokenResolution } from "./requests";
 
@@ -25,6 +26,7 @@ export type CustomerContext =
 
 async function branding(companyId: string): Promise<Branding> {
   const database = await db();
+  const features = await planFeatures(database, companyId);
   const [c] = await database.asSystem((tx) =>
     tx.query<{ name: string; logo_path: string | null }>(
       "select name, logo_path from public.companies where id = $1",
@@ -33,7 +35,7 @@ async function branding(companyId: string): Promise<Branding> {
   );
   return {
     companyName: c?.name ?? "",
-    logoUrl: c?.logo_path ? await storage().signedUrl(c.logo_path, 3600) : null,
+    logoUrl: c?.logo_path && features.customLogo ? await storage().signedUrl(c.logo_path, 3600) : null,
   };
 }
 
